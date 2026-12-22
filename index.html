@@ -2,8 +2,8 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>우리집 가계부 · 자산</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>우리집 가계부 · 자산 (v15)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -248,9 +248,18 @@
     .card-action-btn:hover { opacity: 0.85; }
 
     .inline-input {
-      width: 116px; padding: 7px 9px; text-align: right; font-weight: 700;
+      width: 132px; padding: 7px 9px; text-align: right; font-weight: 700; font-size: 16px;
       border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2);
       color: var(--ink); font-variant-numeric: tabular-nums; font-family: inherit;
+    }
+    .money-input { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+    .batch-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 9px; font-size: 11px; font-weight: 700;
+    }
+    .batch-chip .del-x {
+      border: 0; background: transparent; color: inherit; font-weight: 800;
+      cursor: pointer; padding: 0 2px; font-size: 13px; line-height: 1;
     }
 
     /* 모달 */
@@ -266,15 +275,18 @@
     .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 14px 0; }
     @media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } }
     label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+    html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+    button, .tab-btn, .sub-tab, .icon-btn, .t-row.clickable { touch-action: manipulation; }
     input, select {
       width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px;
-      font-size: 14px; color: var(--ink); background: var(--surface-2); font-family: inherit;
+      font-size: 16px; color: var(--ink); background: var(--surface-2); font-family: inherit;
+      touch-action: manipulation;
     }
     textarea.paste-box {
       width: 100%; min-height: 130px; padding: 12px 14px; border: 1.5px solid var(--line);
       border-radius: 14px; background: var(--surface-2); color: var(--ink);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px;
-      line-height: 1.55; resize: vertical; outline: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px;
+      line-height: 1.55; resize: vertical; outline: none; touch-action: manipulation;
     }
     textarea.paste-box:focus { border-color: var(--blue); }
     .check-row {
@@ -556,12 +568,9 @@
       <div id="expenseUploadSection">
         <div class="form-grid" style="margin-top:0;">
           <label>대상 월 <input id="expYm" type="month" onchange="updateOverwriteNotice()" /></label>
-          <label>출처
-            <select id="expSource" onchange="updateOverwriteNotice()">
-              <option value="토스">토스</option>
-              <option value="네이버페이">네이버페이</option>
-              <option value="통합">통합</option>
-            </select>
+          <label>구분
+            <div style="padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-size:13px;font-weight:700;">통합 (월 단위 교체)</div>
+            <input type="hidden" id="expSource" value="통합" />
           </label>
           <label>단계
             <select id="expStage">
@@ -605,7 +614,7 @@
 
         <label class="check-row">
           <input id="expOverwrite" type="checkbox" checked />
-          <span>해당 월·출처의 기존 값을 <b>새 값으로 덮어쓰기</b> (누적 안 함)</span>
+          <span>해당 월의 기존 업로드 값을 <b>새 값으로 교체</b> (누적 안 함)</span>
         </label>
         <button class="btn btn-blue" style="width:100%;padding:13px;" onclick="applyParsedExpenseBatch()">반영하기</button>
       </div>
@@ -668,7 +677,7 @@
         <label>날짜 <input id="mTxDate" type="date" /></label>
         <label>내용 <input id="mTxTitle" type="text" placeholder="예: 12월 급여" /></label>
         <label>카테고리 <select id="mTxCat"></select></label>
-        <label style="grid-column:1/-1;">금액 (원) <input id="mTxAmount" type="number" placeholder="0" /></label>
+        <label style="grid-column:1/-1;">금액 (원) <input id="mTxAmount" class="money-input" type="text" inputmode="numeric" placeholder="0" /></label>
       </div>
 
       <div id="manualAssetForm" class="form-grid" style="display:none;">
@@ -682,7 +691,7 @@
           </select>
         </label>
         <label>항목명 <input id="mBsName" type="text" placeholder="예: 삼성증권" /></label>
-        <label style="grid-column:1/-1;">금액 (원) <input id="mBsAmount" type="number" placeholder="0" /></label>
+        <label style="grid-column:1/-1;">금액 (원) <input id="mBsAmount" class="money-input" type="text" inputmode="numeric" placeholder="0" /></label>
       </div>
 
       <div style="display:flex;gap:8px;margin-top:14px;">
@@ -739,7 +748,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const STORAGE_KEY = "FAMILY_FINANCE_TOSS_SYNC_V13";
+    const STORAGE_KEY = "FAMILY_FINANCE_TOSS_SYNC_V15";
     const SYNC_CFG_KEY = "FAMILY_FINANCE_SYNC_CFG_V12";
     const PALETTE = ["#3182f6","#00b074","#f59e0b","#f04452","#8b5cf6","#06b6d4","#ec4899","#64748b"];
 
@@ -890,7 +899,17 @@
           _isApplyingRemote = true;
           db = { ...structuredClone(DEFAULT_DB), ...data.state, captureBatches: data.state.captureBatches || {} };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-          applyTheme();
+          // 모바일 핀치·더블탭 확대 방지
+    document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
+    let _lastTouchEnd = 0;
+    document.addEventListener("touchend", (e) => {
+      const now = Date.now();
+      if (now - _lastTouchEnd <= 300) {
+        e.preventDefault();
+      }
+      _lastTouchEnd = now;
+    }, { passive: false });
+    applyTheme();
           renderAll();
           _isApplyingRemote = false;
         }
@@ -941,6 +960,30 @@
     function saveDb() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
       schedulePush();
+    }
+    function parseNum(v) {
+      const n = Number(String(v || "").replace(/[^0-9.-]/g, ""));
+      return Number.isFinite(n) ? Math.round(n) : 0;
+    }
+    function formatMoneyInput(el) {
+      const pos = el.selectionStart;
+      const raw = String(el.value || "").replace(/[^0-9]/g, "");
+      const formatted = raw ? Number(raw).toLocaleString("ko-KR") : "";
+      el.value = formatted;
+      try { el.setSelectionRange(formatted.length, formatted.length); } catch {}
+    }
+    document.addEventListener("input", (e) => {
+      if (e.target && e.target.classList && e.target.classList.contains("money-input")) {
+        formatMoneyInput(e.target);
+      }
+    });
+    function deleteBatch(ym, source) {
+      delete db.captureBatches[`${ym}__${source}`];
+      if (source === "통합") {
+        delete db.captureBatches[`${ym}__토스`];
+        delete db.captureBatches[`${ym}__네이버페이`];
+      }
+      saveDb(); renderAll(); toast("업로드 내역이 삭제되었습니다");
     }
     function fmt(n) { return `${Math.round(Number(n || 0)).toLocaleString("ko-KR")}원`; }
     function fmtMan(n) { return `${Math.round(Number(n || 0) / 10000).toLocaleString("ko-KR")}만`; }
@@ -1154,8 +1197,9 @@
 
       const batches = getMonthBatches(db.currentYm);
       document.getElementById("plBatchStrip").innerHTML = batches.map(b => `
-        <span class="badge ${b.stage==='월말 최종'?'b-green':'b-amber'}" style="cursor:pointer;" onclick="openUploadModal('expense','${b.source}')">
-          ${b.source} ${b.stage} · ${fmt(b.total)} (${b.fileCount}장) ↻
+        <span class="batch-chip ${b.stage==='월말 최종'?'b-green':'b-amber'}">
+          <span style="cursor:pointer;" onclick="openUploadModal('expense')">${b.stage} · ${fmt(b.total)} ↻</span>
+          <button class="del-x" title="배지 삭제" onclick="event.stopPropagation();deleteBatch('${b.ym}','${b.source}')">×</button>
         </span>
       `).join("");
 
@@ -1286,7 +1330,7 @@
         rows.push(`<tr>
           <td style="font-weight:700;">${b.name}</td>
           <td class="num" style="color:var(--muted);">${fmtMan(b.avg2026)}</td>
-          <td class="num"><input class="inline-input" type="number" step="10000" value="${b.target}" onchange="db.budget[${i}].target=Number(this.value||0);renderBudget();" /></td>
+          <td class="num"><input class="inline-input money-input" type="text" inputmode="numeric" value="${Number(b.target||0).toLocaleString('ko-KR')}" onchange="db.budget[${i}].target=parseNum(this.value);renderBudget();" /></td>
           <td class="num">${fmt(actual)}</td>
           <td class="num" style="color:${remain>=0?'var(--green)':'var(--red)'}">${fmt(remain)}</td>
         </tr>`);
@@ -1440,9 +1484,9 @@
     }
     function updateOverwriteNotice() {
       const ym = document.getElementById("expYm").value || db.currentYm;
-      const src = document.getElementById("expSource").value;
-      const ex = db.captureBatches[`${ym}__${src}`];
-      document.getElementById("prevBatchInfo").textContent = ex ? `${ex.stage} · ${fmt(ex.total)} → 새 값으로 교체` : "신규 반영";
+      const monthBatches = getMonthBatches(ym);
+      const sum = monthBatches.reduce((a, b) => a + Number(b.total || 0), 0);
+      document.getElementById("prevBatchInfo").textContent = monthBatches.length ? `기존 ${fmt(sum)} → 새 값으로 교체` : "신규 반영";
     }
 
     function parseExpensePaste() {
@@ -1472,7 +1516,7 @@
       document.getElementById("parsedRowsBody").innerHTML = parsedRows.length ? parsedRows.map((r, i) => `
         <tr>
           <td><select onchange="parsedRows[${i}].category=this.value" style="padding:6px 8px;">${names.map(n=>`<option value="${n}" ${n===r.category?'selected':''}>${n}</option>`).join("")}</select></td>
-          <td class="num"><input class="inline-input" type="number" value="${r.amount}" oninput="parsedRows[${i}].amount=Number(this.value||0);updateParsedSum();" /></td>
+          <td class="num"><input class="inline-input money-input" type="text" inputmode="numeric" value="${Number(r.amount||0).toLocaleString('ko-KR')}" oninput="formatMoneyInput(this);parsedRows[${i}].amount=parseNum(this.value);updateParsedSum();" /></td>
           <td><button class="btn btn-soft btn-sm" onclick="parsedRows.splice(${i},1);renderParsedRows();">×</button></td>
         </tr>
       `).join("") : `<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:14px;">텍스트를 붙여넣고 [내용 정리하기]를 눌러주세요.</td></tr>`;
@@ -1484,34 +1528,37 @@
     function addParsedRow() { parsedRows.push({ category: "식비", amount: 0 }); renderParsedRows(); }
 
     function applyParsedExpenseBatch() {
-      // 검토 표가 비어 있으면 텍스트 입력칸을 먼저 자동 파싱
       if (!parsedRows.length && document.getElementById("expPasteInput").value.trim()) {
         parseExpensePaste();
       }
       const ym = document.getElementById("expYm").value || db.currentYm;
-      const source = document.getElementById("expSource").value;
+      const source = "통합";
       const stage = document.getElementById("expStage").value;
       const overwrite = document.getElementById("expOverwrite").checked;
 
       const merged = {};
-      parsedRows.forEach(r => { if (Number(r.amount) > 0) merged[r.category] = (merged[r.category] || 0) + Number(r.amount); });
+      parsedRows.forEach(r => { if (parseNum(r.amount) > 0) merged[r.category] = (merged[r.category] || 0) + parseNum(r.amount); });
       const total = Object.values(merged).reduce((a, b) => a + b, 0);
       if (total <= 0) return toast("반영할 금액을 입력하세요.");
 
       const key = `${ym}__${source}`;
       ensureMonthPL(ym);
 
-      if (!overwrite && db.captureBatches[key]) {
-        const prev = db.captureBatches[key];
+      if (overwrite) {
+        // 해당 월에 남아있던 기존 출처별(토스·네이버페이·통합) 배치 제거 후 새 통합 값으로 교체
+        Object.keys(db.captureBatches).forEach(k => {
+          if (k.startsWith(`${ym}__`)) delete db.captureBatches[k];
+        });
+        db.captureBatches[key] = { ym, source, stage, fileCount: 1, updatedAt: nowStamp(), cats: merged, total };
+      } else {
+        const prev = db.captureBatches[key] || { cats: {}, fileCount: 0 };
         const comb = { ...(prev.cats || {}) };
         Object.entries(merged).forEach(([k, v]) => comb[k] = (comb[k] || 0) + v);
         db.captureBatches[key] = { ym, source, stage, fileCount: (prev.fileCount || 0) + 1, updatedAt: nowStamp(), cats: comb, total: Object.values(comb).reduce((a, b) => a + b, 0) };
-      } else {
-        db.captureBatches[key] = { ym, source, stage, fileCount: 1, updatedAt: nowStamp(), cats: merged, total };
       }
       db.currentYm = ym;
       saveDb(); renderAll(); closeModal("uploadModal");
-      toast(`${ym} ${source} ${overwrite ? '교체' : '추가'} 반영 완료`);
+      toast(`${ym} ${overwrite ? '교체' : '추가'} 반영 완료`);
     }
 
     // 자산·부채 텍스트 붙여넣기
@@ -1561,7 +1608,7 @@
         <tr>
           <td><select onchange="assetMatchRows[${i}].cat=this.value" style="padding:6px 8px;">${BS_CATS.map(c=>`<option value="${c.key}" ${c.key===r.cat?'selected':''}>${c.label}</option>`).join("")}</select></td>
           <td><input type="text" value="${r.name}" onchange="assetMatchRows[${i}].name=this.value" style="padding:6px 8px;" /></td>
-          <td class="num"><input class="inline-input" type="number" value="${r.amount}" onchange="assetMatchRows[${i}].amount=Number(this.value||0)" /></td>
+          <td class="num"><input class="inline-input money-input" type="text" inputmode="numeric" value="${Number(r.amount||0).toLocaleString('ko-KR')}" oninput="formatMoneyInput(this);assetMatchRows[${i}].amount=parseNum(this.value)" /></td>
           <td><button class="btn btn-soft btn-sm" onclick="assetMatchRows.splice(${i},1);renderAssetMatchRows();">×</button></td>
         </tr>
       `).join("") : `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:14px;">텍스트를 붙여넣고 [내용 정리하기]를 눌러주세요.</td></tr>`;
@@ -1613,7 +1660,7 @@
       document.getElementById("mBsEditId").value = it.id;
       document.getElementById("mBsGroup").value = it.cat;
       document.getElementById("mBsName").value = it.name;
-      document.getElementById("mBsAmount").value = it.amount;
+      document.getElementById("mBsAmount").value = Number(it.amount || 0).toLocaleString("ko-KR");
       switchManualMode("asset");
       document.getElementById("manualModal").classList.add("open");
     }
@@ -1632,7 +1679,7 @@
     }
     function saveManual() {
       if (manualMode === "tx") {
-        const amt = Number(document.getElementById("mTxAmount").value || 0);
+        const amt = parseNum(document.getElementById("mTxAmount").value);
         if (!amt) return toast("금액을 입력하세요.");
         db.txs.unshift({
           id: Date.now(), type: document.getElementById("mTxType").value,
@@ -1644,7 +1691,7 @@
         const editId = document.getElementById("mBsEditId").value;
         const cat = document.getElementById("mBsGroup").value;
         const name = document.getElementById("mBsName").value.trim() || "항목";
-        const amount = Number(document.getElementById("mBsAmount").value || 0);
+        const amount = parseNum(document.getElementById("mBsAmount").value);
         const side = cat === "loan" ? "liability" : "asset";
         if (editId) {
           const it = db.bsItems.find(x => x.id === editId);
