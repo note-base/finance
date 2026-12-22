@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>우리집 가계부 · 자산 (v15)</title>
+  <title>우리집 가계부 · 자산 (v17)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -336,7 +336,7 @@
     <div class="topbar-inner">
       <div class="month-nav">
         <button class="icon-btn" onclick="shiftMonth(-1)" aria-label="이전 달">‹</button>
-        <div class="month-title" id="monthLabel">2026년 12월</div><span class="sync-dot" id="syncDot" title="로컬 저장 모드"></span>
+        <button type="button" class="month-title" id="monthLabel" onclick="openMonthPicker()" title="연도·월 선택" style="border:0;background:transparent;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:4px;">2026년 12월 <span style="font-size:11px;color:var(--muted);">▾</span></button><span class="sync-dot" id="syncDot" title="로컬 저장 모드"></span>
         <button class="icon-btn" onclick="shiftMonth(1)" aria-label="다음 달">›</button>
       </div>
       <div class="top-actions">
@@ -410,7 +410,7 @@
         </div>
         <div class="card">
           <div class="card-head">
-            <h3 class="card-title">최근 6개월 순자산</h3>
+            <h3 class="card-title">최근 3년 순자산</h3>
             <span class="card-sub" id="dashNwSub">억 원</span>
           </div>
           <div class="chart-box"><canvas id="chartDash6mNW"></canvas></div>
@@ -745,10 +745,26 @@
     </div>
   </div>
 
+  <!-- 연도·월 선택 모달 -->
+  <div id="monthPickerModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('monthPickerModal')">
+    <div class="modal" style="max-width:340px;padding:22px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <button class="icon-btn" onclick="shiftPickerYear(-1)" aria-label="이전 연도">‹</button>
+        <div id="pickerYearLabel" style="font-size:18px;font-weight:800;letter-spacing:-0.02em;">2026년</div>
+        <button class="icon-btn" onclick="shiftPickerYear(1)" aria-label="다음 연도">›</button>
+      </div>
+      <div id="pickerMonthGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" class="btn btn-soft-blue" style="width:100%;" onclick="goToCurrentMonth()">현재 월로 이동</button>
+        <button type="button" class="btn btn-soft" style="width:100%;" onclick="closeModal('monthPickerModal')">닫기</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
-    const STORAGE_KEY = "FAMILY_FINANCE_TOSS_SYNC_V15";
+    const STORAGE_KEY = "FAMILY_FINANCE_TOSS_SYNC_V17";
     const SYNC_CFG_KEY = "FAMILY_FINANCE_SYNC_CFG_V12";
     const PALETTE = ["#3182f6","#00b074","#f59e0b","#f04452","#8b5cf6","#06b6d4","#ec4899","#64748b"];
 
@@ -774,18 +790,8 @@
       { id: "l_fam",     side: "liability", cat: "loan",       name: "가족차입", amount: 95000000 }
     ];
 
-    const DEFAULT_NW_HISTORY = [
-      { ym: "2017-12", assets: 215000000, debts: 0 },
-      { ym: "2020-12", assets: 1165000000, debts: 630000000 },
-      { ym: "2023-12", assets: 2030000000, debts: 895000000 },
-      { ym: "2025-12", assets: 2559000000, debts: 958000000 },
-      { ym: "2026-07", assets: 2645000000, debts: 972000000 },
-      { ym: "2026-08", assets: 2662000000, debts: 970000000 },
-      { ym: "2026-09", assets: 2685000000, debts: 969000000 },
-      { ym: "2026-10", assets: 2704000000, debts: 968000000 },
-      { ym: "2026-11", assets: 2716000000, debts: 967000000 },
-      { ym: "2026-12", assets: 2727836000, debts: 966000000 }
-    ];
+    const DEFAULT_NW_HISTORY = [{"ym": "2018-01", "assets": 354852290, "debts": 140000000}, {"ym": "2018-02", "assets": 367250090, "debts": 140000000}, {"ym": "2018-03", "assets": 370140475, "debts": 140000000}, {"ym": "2018-04", "assets": 369964642, "debts": 140000000}, {"ym": "2018-05", "assets": 385220970, "debts": 140000000}, {"ym": "2018-06", "assets": 387203030, "debts": 140000000}, {"ym": "2018-07", "assets": 392897276, "debts": 140000000}, {"ym": "2018-08", "assets": 302542281, "debts": 140000000}, {"ym": "2018-09", "assets": 306195403, "debts": 140000000}, {"ym": "2018-10", "assets": 308733860, "debts": 140000000}, {"ym": "2018-11", "assets": 319915523, "debts": 140000000}, {"ym": "2018-12", "assets": 375192847, "debts": 140000000}, {"ym": "2019-01", "assets": 631662445, "debts": 175642148}, {"ym": "2019-02", "assets": 640011925, "debts": 172010107}, {"ym": "2019-03", "assets": 643443478, "debts": 172729816}, {"ym": "2019-04", "assets": 647652233, "debts": 168097181}, {"ym": "2019-05", "assets": 661542762, "debts": 167672015}, {"ym": "2019-06", "assets": 661886015, "debts": 167435915}, {"ym": "2019-07", "assets": 668998888, "debts": 168206272}, {"ym": "2019-08", "assets": 676555820, "debts": 169163566}, {"ym": "2019-09", "assets": 674840289, "debts": 162768844}, {"ym": "2019-10", "assets": 681471318, "debts": 172085505}, {"ym": "2019-11", "assets": 682989816, "debts": 170014751}, {"ym": "2019-12", "assets": 694411331, "debts": 167352003}, {"ym": "2020-01", "assets": 696264464, "debts": 168979281}, {"ym": "2020-02", "assets": 701689327, "debts": 168860952}, {"ym": "2020-03", "assets": 702647956, "debts": 168962684}, {"ym": "2020-04", "assets": 1085177947, "debts": 556211319}, {"ym": "2020-05", "assets": 1068023408, "debts": 554470304}, {"ym": "2020-06", "assets": 1067364521, "debts": 554308193}, {"ym": "2020-07", "assets": 1061727119, "debts": 548083487}, {"ym": "2020-08", "assets": 1071207849, "debts": 545106719}, {"ym": "2020-09", "assets": 1065495605, "debts": 543556050}, {"ym": "2020-10", "assets": 1060871956, "debts": 536322030}, {"ym": "2020-11", "assets": 1064502454, "debts": 534592750}, {"ym": "2020-12", "assets": 1471227145, "debts": 531134364}, {"ym": "2021-01", "assets": 1474951647, "debts": 527819786}, {"ym": "2021-02", "assets": 1486699207, "debts": 523826011}, {"ym": "2021-03", "assets": 1486501931, "debts": 524828097}, {"ym": "2021-04", "assets": 1488328665, "debts": 521578805}, {"ym": "2021-05", "assets": 1476962527, "debts": 520858274}, {"ym": "2021-06", "assets": 1483542103, "debts": 523868599}, {"ym": "2021-07", "assets": 1483691105, "debts": 522211811}, {"ym": "2021-08", "assets": 1486690299, "debts": 515950840}, {"ym": "2021-09", "assets": 1487507519, "debts": 516122664}, {"ym": "2021-10", "assets": 1488237957, "debts": 514310003}, {"ym": "2021-11", "assets": 1500487521, "debts": 515969919}, {"ym": "2021-12", "assets": 1749654180, "debts": 515769267}, {"ym": "2022-01", "assets": 1753192957, "debts": 513285392}, {"ym": "2022-02", "assets": 1765582016, "debts": 511353503}, {"ym": "2022-03", "assets": 1767301419, "debts": 511062882}, {"ym": "2022-04", "assets": 1778127366, "debts": 511402033}, {"ym": "2022-05", "assets": 1786147454, "debts": 510551609}, {"ym": "2022-06", "assets": 1787377377, "debts": 510437570}, {"ym": "2022-07", "assets": 1784273125, "debts": 505058660}, {"ym": "2022-08", "assets": 1782660390, "debts": 505209852}, {"ym": "2022-09", "assets": 1781173784, "debts": 506519558}, {"ym": "2022-10", "assets": 1779931506, "debts": 509589705}, {"ym": "2022-11", "assets": 1776180534, "debts": 506767267}, {"ym": "2022-12", "assets": 1555050288, "debts": 503447356}, {"ym": "2023-01", "assets": 1433790655, "debts": 507400798}, {"ym": "2023-02", "assets": 1340141447, "debts": 506543558}, {"ym": "2023-03", "assets": 2527268754, "debts": 1455684546}, {"ym": "2023-04", "assets": 2507073945, "debts": 1454823759}, {"ym": "2023-05", "assets": 2530458490, "debts": 1453961193}, {"ym": "2023-06", "assets": 2515224121, "debts": 1453096844}, {"ym": "2023-07", "assets": 2500996073, "debts": 1452230709}, {"ym": "2023-08", "assets": 2504855000, "debts": 1451362784}, {"ym": "2023-09", "assets": 2509179855, "debts": 1428096114}, {"ym": "2023-10", "assets": 2523931530, "debts": 1426510262}, {"ym": "2023-11", "assets": 2523670970, "debts": 1427667131}, {"ym": "2023-12", "assets": 2533537561, "debts": 1436205110}, {"ym": "2024-01", "assets": 2526508336, "debts": 1434372179}, {"ym": "2024-02", "assets": 2533138665, "debts": 1424326649}, {"ym": "2024-03", "assets": 2529782542, "debts": 1424297865}, {"ym": "2024-04", "assets": 2529277930, "debts": 1426948705}, {"ym": "2024-05", "assets": 2540003917, "debts": 1435640200}, {"ym": "2024-06", "assets": 2544879210, "debts": 1434426439}, {"ym": "2024-07", "assets": 2610114448, "debts": 1431720100}, {"ym": "2024-08", "assets": 2718766854, "debts": 1435594030}, {"ym": "2024-09", "assets": 2707649424, "debts": 1422422505}, {"ym": "2024-10", "assets": 2756351472, "debts": 1453226984}, {"ym": "2024-11", "assets": 2726345547, "debts": 1425036983}, {"ym": "2024-12", "assets": 2774107998, "debts": 1466039951}, {"ym": "2025-01", "assets": 2769652731, "debts": 1462748056}, {"ym": "2025-02", "assets": 2780529672, "debts": 1456860325}, {"ym": "2025-03", "assets": 2779450862, "debts": 1448233316}, {"ym": "2025-04", "assets": 2851127648, "debts": 1455808589}, {"ym": "2025-06", "assets": 2815044914, "debts": 1427054542}, {"ym": "2025-10", "assets": 2490436182, "debts": 873766533}, {"ym": "2025-11", "assets": 2579483215, "debts": 900864198}, {"ym": "2025-12", "assets": 2567362856, "debts": 938013940}, {"ym": "2026-01", "assets": 2661357582, "debts": 957158143}, {"ym": "2026-04", "assets": 2853408190, "debts": 995045547}];
+    const DEFAULT_BS_SNAPSHOTS = {"2026-04": [{"id": "a_cash", "side": "asset", "cat": "account", "name": "현금", "amount": 208190}, {"id": "a_sav", "side": "asset", "cat": "account", "name": "저축", "amount": 7490000}, {"id": "a_stock", "side": "asset", "cat": "invest", "name": "주식", "amount": 395710000}, {"id": "a_re", "side": "asset", "cat": "realestate", "name": "부동산", "amount": 2450000000}, {"id": "l_wj1", "side": "liability", "cat": "loan", "name": "우진 신용대출/마통", "amount": 93919564}, {"id": "l_wj2", "side": "liability", "cat": "loan", "name": "우진 주담대", "amount": 750000000}, {"id": "l_wj3", "side": "liability", "cat": "loan", "name": "우진 기타대출", "amount": 2764000}, {"id": "l_ay", "side": "liability", "cat": "loan", "name": "아윤 대출", "amount": 49859258}, {"id": "l_mil", "side": "liability", "cat": "loan", "name": "장모님 차입", "amount": 21600000}, {"id": "l_mom", "side": "liability", "cat": "loan", "name": "엄마 차입", "amount": 76902725}], "2026-01": [{"id": "a_cash", "side": "asset", "cat": "account", "name": "현금", "amount": 452687}, {"id": "a_sav", "side": "asset", "cat": "account", "name": "저축", "amount": 7410000}, {"id": "a_stock", "side": "asset", "cat": "invest", "name": "주식", "amount": 383494895}, {"id": "a_re", "side": "asset", "cat": "realestate", "name": "부동산", "amount": 2270000000}, {"id": "l_wj1", "side": "liability", "cat": "loan", "name": "우진 신용대출/마통", "amount": 60308494}, {"id": "l_wj2", "side": "liability", "cat": "loan", "name": "우진 주담대", "amount": 750000000}, {"id": "l_wj3", "side": "liability", "cat": "loan", "name": "우진 기타대출", "amount": 4432000}, {"id": "l_ay", "side": "liability", "cat": "loan", "name": "아윤 대출", "amount": 42149612}, {"id": "l_mil", "side": "liability", "cat": "loan", "name": "장모님 차입", "amount": 22400000}, {"id": "l_mom", "side": "liability", "cat": "loan", "name": "엄마 차입", "amount": 77868037}], "2025-12": [{"id": "a_cash", "side": "asset", "cat": "account", "name": "현금", "amount": 494977}, {"id": "a_sav", "side": "asset", "cat": "account", "name": "저축", "amount": 7380000}, {"id": "a_stock", "side": "asset", "cat": "invest", "name": "주식", "amount": 309487879}, {"id": "a_re", "side": "asset", "cat": "realestate", "name": "부동산", "amount": 2250000000}, {"id": "l_wj1", "side": "liability", "cat": "loan", "name": "우진 신용대출/마통", "amount": 43503681}, {"id": "l_wj2", "side": "liability", "cat": "loan", "name": "우진 주담대", "amount": 750000000}, {"id": "l_wj3", "side": "liability", "cat": "loan", "name": "우진 기타대출", "amount": 4988000}, {"id": "l_ay", "side": "liability", "cat": "loan", "name": "아윤 대출", "amount": 41422491}, {"id": "l_mil", "side": "liability", "cat": "loan", "name": "장모님 차입", "amount": 22800000}, {"id": "l_mom", "side": "liability", "cat": "loan", "name": "엄마 차입", "amount": 78099768}]};
 
     const DEFAULT_DB = {
       theme: "light",
@@ -795,6 +801,7 @@
       captureBatches: {},
       txs: [],
       bsItems: DEFAULT_BS_ITEMS,
+      bsSnapshots: DEFAULT_BS_SNAPSHOTS,
       nwHistory: DEFAULT_NW_HISTORY
     };
 
@@ -813,7 +820,7 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredClone(DEFAULT_DB);
         const p = JSON.parse(raw);
-        return { ...structuredClone(DEFAULT_DB), ...p, captureBatches: p.captureBatches || {} };
+        return { ...structuredClone(DEFAULT_DB), ...p, captureBatches: p.captureBatches || {}, bsSnapshots: p.bsSnapshots || structuredClone(DEFAULT_BS_SNAPSHOTS) };
       } catch { return structuredClone(DEFAULT_DB); }
     }
     let syncCfg = loadSyncCfg();
@@ -961,6 +968,87 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
       schedulePush();
     }
+
+    // 월별 자산·부채 스냅샷 관리 (과거 데이터 보존 & nwHistory 자동 반영)
+    function ensureBsSnapshot(ym) {
+      if (!db.bsSnapshots) db.bsSnapshots = {};
+      if (Array.isArray(db.bsSnapshots[ym])) {
+        db.bsItems = db.bsSnapshots[ym];
+        return db.bsSnapshots[ym];
+      }
+      // 1) 과거 시트 총계(nwHistory)가 있는 월이면 해당 월의 실제 자산·부채 총계로 스냅샷 생성 (현재 잔액 오표시 방지)
+      const hist = (db.nwHistory || []).find(x => x.ym === ym);
+      if (hist) {
+        const items = [];
+        if (hist.assets > 0) {
+          items.push({ id: `hist_a_${ym}`, side: "asset", cat: "account", name: `${ym} 시트 자산총계 (상세 미입력)`, amount: hist.assets });
+        }
+        if (hist.debts > 0) {
+          items.push({ id: `hist_l_${ym}`, side: "liability", cat: "loan", name: `${ym} 시트 부채총계 (상세 미입력)`, amount: hist.debts });
+        }
+        db.bsSnapshots[ym] = items;
+        db.bsItems = items;
+        return items;
+      }
+      // 2) 직전 저장된 상세 스냅샷을 복사해 시작
+      const keys = Object.keys(db.bsSnapshots).filter(k => k <= ym).sort();
+      const base = keys.length ? db.bsSnapshots[keys[keys.length - 1]] : (db.bsItems || DEFAULT_BS_ITEMS);
+      db.bsSnapshots[ym] = structuredClone(base);
+      db.bsItems = db.bsSnapshots[ym];
+      return db.bsSnapshots[ym];
+    }
+    function syncBsSnapshotAndHistory(ym) {
+      if (!db.bsSnapshots) db.bsSnapshots = {};
+      db.bsSnapshots[ym] = structuredClone(db.bsItems);
+      const bs = getBsTotals();
+      const idx = db.nwHistory.findIndex(x => x.ym === ym);
+      const snap = { ym, assets: bs.assets, debts: bs.debts };
+      if (idx >= 0) db.nwHistory[idx] = snap;
+      else db.nwHistory.push(snap);
+      db.nwHistory.sort((a, b) => a.ym.localeCompare(b.ym));
+    }
+
+    // 연도·월 선택 팝업
+    let _pickerYear = 2026;
+    function openMonthPicker() {
+      _pickerYear = Number((db.currentYm || "2026-12").slice(0, 4));
+      renderMonthPicker();
+      document.getElementById("monthPickerModal").classList.add("open");
+    }
+    function shiftPickerYear(delta) {
+      _pickerYear += delta;
+      renderMonthPicker();
+    }
+    function selectPickerMonth(m) {
+      const ym = `${_pickerYear}-${String(m).padStart(2, "0")}`;
+      db.currentYm = ym;
+      ensureMonthPL(ym);
+      ensureBsSnapshot(ym);
+      saveDb();
+      renderAll();
+      closeModal("monthPickerModal");
+    }
+    function goToCurrentMonth() {
+      const now = new Date();
+      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      db.currentYm = ym;
+      ensureMonthPL(ym);
+      ensureBsSnapshot(ym);
+      saveDb();
+      renderAll();
+      closeModal("monthPickerModal");
+    }
+    function renderMonthPicker() {
+      document.getElementById("pickerYearLabel").textContent = `${_pickerYear}년`;
+      const curYm = db.currentYm;
+      document.getElementById("pickerMonthGrid").innerHTML = Array.from({ length: 12 }, (_, i) => {
+        const m = i + 1;
+        const ym = `${_pickerYear}-${String(m).padStart(2, "0")}`;
+        const active = ym === curYm;
+        return `<button type="button" class="btn ${active ? 'btn-blue' : 'btn-soft'}" style="padding:12px 0;font-size:14px;" onclick="selectPickerMonth(${m})">${m}월</button>`;
+      }).join("");
+    }
+
     function parseNum(v) {
       const n = Number(String(v || "").replace(/[^0-9.-]/g, ""));
       return Number.isFinite(n) ? Math.round(n) : 0;
@@ -1022,6 +1110,7 @@
       const d = new Date(y, m - 1 + delta, 1);
       db.currentYm = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
       ensureMonthPL(db.currentYm);
+      ensureBsSnapshot(db.currentYm);
       saveDb(); renderAll();
     }
     function ensureMonthPL(ym) {
@@ -1093,7 +1182,7 @@
 
     function renderAll() {
       const [y, m] = db.currentYm.split("-");
-      document.getElementById("monthLabel").textContent = `${y}년 ${Number(m)}월`;
+      document.getElementById("monthLabel").innerHTML = `${y}년 ${Number(m)}월 <span style="font-size:11px;color:var(--muted);">▾</span>`;
       const names = db.budget.map(b => b.name);
       document.getElementById("mTxCat").innerHTML = `<option value="급여·근로소득">급여·근로소득</option><option value="기타수익">기타수익</option>` + names.map(n => `<option value="${n}">${n}</option>`).join("");
       renderDashboard();
@@ -1166,18 +1255,29 @@
         options: chartOpts("만")
       });
 
-      const recent6NW = db.nwHistory.slice(-6);
-      if (recent6NW.length >= 2) {
-        const diff = (recent6NW[recent6NW.length-1].assets - recent6NW[recent6NW.length-1].debts) - (recent6NW[0].assets - recent6NW[0].debts);
+      // 최근 3년 (가장 최근 시점 기준 36개월 범위)
+      const nwSorted = [...(db.nwHistory || [])].sort((a, b) => a.ym.localeCompare(b.ym));
+      let recent3yNW = [];
+      if (nwSorted.length) {
+        const lastYm = nwSorted[nwSorted.length - 1].ym;
+        const [ly, lm] = lastYm.split("-").map(Number);
+        const cutoffDate = new Date(ly, lm - 1 - 35, 1);
+        const cutoffYm = `${cutoffDate.getFullYear()}-${String(cutoffDate.getMonth() + 1).padStart(2, "0")}`;
+        recent3yNW = nwSorted.filter(x => x.ym >= cutoffYm);
+      }
+      if (recent3yNW.length >= 2) {
+        const diff = (recent3yNW[recent3yNW.length-1].assets - recent3yNW[recent3yNW.length-1].debts) - (recent3yNW[0].assets - recent3yNW[0].debts);
         document.getElementById("dashNwSub").textContent = `${diff>=0?'+':''}${fmtEok(diff)}`;
+      } else {
+        document.getElementById("dashNwSub").textContent = "억 원";
       }
       upsertChart("chartDash6mNW", {
         type: "line",
         data: {
-          labels: recent6NW.map(x => x.ym.slice(2)),
+          labels: recent3yNW.map(x => x.ym.slice(2)),
           datasets: [{
-            label: "순자산", data: recent6NW.map(x => Number(((x.assets - x.debts)/1e8).toFixed(2))),
-            borderColor: "#3182f6", backgroundColor: "rgba(49,130,246,0.1)", fill: true, tension: 0.3, pointRadius: 3
+            label: "순자산", data: recent3yNW.map(x => Number(((x.assets - x.debts)/1e8).toFixed(2))),
+            borderColor: "#3182f6", backgroundColor: "rgba(49,130,246,0.1)", fill: true, tension: 0.25, pointRadius: 2
           }]
         },
         options: chartOpts("억")
@@ -1633,7 +1733,8 @@
         n++;
       });
       if (!n) return toast("반영할 항목을 입력하세요.");
-      saveDb(); renderAll(); closeModal("uploadModal"); toast(`${n}개 항목 반영됨`);
+      syncBsSnapshotAndHistory(db.currentYm);
+      saveDb(); renderAll(); closeModal("uploadModal"); toast(`${db.currentYm} ${n}개 항목 반영 및 스냅샷 저장됨`);
     }
 
     // 수기 입력 & 자산 항목 클릭 수정
@@ -1668,7 +1769,8 @@
       const id = document.getElementById("mBsEditId").value;
       if (!id) return;
       db.bsItems = db.bsItems.filter(x => x.id !== id);
-      saveDb(); renderAll(); closeModal("manualModal"); toast("삭제됨");
+      syncBsSnapshotAndHistory(db.currentYm);
+      saveDb(); renderAll(); closeModal("manualModal"); toast("삭제 및 스냅샷 반영됨");
     }
     function switchManualMode(mode) {
       manualMode = mode;
@@ -1699,6 +1801,7 @@
         } else {
           db.bsItems.push({ id: "m_" + Date.now(), side, cat, name, amount });
         }
+        syncBsSnapshotAndHistory(db.currentYm);
       }
       saveDb(); renderAll(); closeModal("manualModal"); toast("저장됨");
     }
@@ -1714,12 +1817,13 @@
       const r = new FileReader();
       r.onload = () => {
         const p = JSON.parse(r.result);
-        db = { ...structuredClone(DEFAULT_DB), ...p, captureBatches: p.captureBatches || {} };
+        db = { ...structuredClone(DEFAULT_DB), ...p, captureBatches: p.captureBatches || {}, bsSnapshots: p.bsSnapshots || structuredClone(DEFAULT_BS_SNAPSHOTS) };
         applyTheme(); saveDb(); renderAll(); toast("복원 완료");
       };
       r.readAsText(f);
     }
 
+    ensureBsSnapshot(db.currentYm);
     applyTheme();
     renderAll();
     updateSyncUI();
