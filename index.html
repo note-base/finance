@@ -3,12 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>우리집 가계부 · 자산 (가족 공유)</title>
+  <title>우리집 가계부 · 자산</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --bg: #f2f4f6;
@@ -271,11 +270,13 @@
       width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px;
       font-size: 14px; color: var(--ink); background: var(--surface-2); font-family: inherit;
     }
-    .drop-zone {
-      border: 1.5px dashed var(--muted); border-radius: 16px; padding: 18px;
-      text-align: center; background: var(--surface-2); cursor: pointer;
+    textarea.paste-box {
+      width: 100%; min-height: 130px; padding: 12px 14px; border: 1.5px solid var(--line);
+      border-radius: 14px; background: var(--surface-2); color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px;
+      line-height: 1.55; resize: vertical; outline: none;
     }
-    .drop-zone.drag { border-color: var(--blue); background: var(--blue-soft); }
+    textarea.paste-box:focus { border-color: var(--blue); }
     .check-row {
       display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600;
       color: var(--ink); background: var(--surface-2); padding: 11px 12px;
@@ -415,7 +416,7 @@
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
             <button class="btn btn-soft btn-sm" id="btnZeroPl" onclick="toggleShowZeroPl()">0원 항목 표시</button>
-            <button class="btn btn-soft-blue btn-sm" onclick="openUploadModal('expense')">캡처 갱신</button>
+            <button class="btn btn-soft-blue btn-sm" onclick="openUploadModal('expense')">업로드</button>
           </div>
         </div>
         <div id="plBatchStrip" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;"></div>
@@ -443,7 +444,7 @@
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
           <div class="hero-label">총 순자산</div>
-          <button class="btn btn-soft-blue btn-sm" onclick="openUploadModal('asset', bsMenuFilter==='all'?'auto':bsMenuFilter)">캡처로 불러오기</button>
+          <button class="btn btn-soft-blue btn-sm" onclick="openUploadModal('asset', bsMenuFilter==='all'?'auto':bsMenuFilter)">붙여넣기로 업데이트</button>
         </div>
         <div class="hero-amount" id="bsHeroNw">0원</div>
         <div class="summary-strip" style="margin-top:10px;padding-top:14px;">
@@ -540,18 +541,18 @@
     </section>
   </main>
 
-  <!-- 통합 캡처 업로드 모달 -->
+  <!-- 텍스트 붙여넣기 업로드 모달 -->
   <div id="uploadModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('uploadModal')">
     <div class="modal">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-        <h3 style="margin:0;font-size:18px;">캡처 업로드</h3>
+        <h3 style="margin:0;font-size:18px;">텍스트 붙여넣기</h3>
         <div class="seg-group">
-          <button class="seg-btn active" id="uTabExp" onclick="switchUploadTab('expense')">지출 캡처</button>
-          <button class="seg-btn" id="uTabAsset" onclick="switchUploadTab('asset')">자산·부채 캡처</button>
+          <button class="seg-btn active" id="uTabExp" onclick="switchUploadTab('expense')">지출</button>
+          <button class="seg-btn" id="uTabAsset" onclick="switchUploadTab('asset')">자산·부채</button>
         </div>
       </div>
 
-      <!-- 지출 캡처 -->
+      <!-- 지출 텍스트 붙여넣기 -->
       <div id="expenseUploadSection">
         <div class="form-grid" style="margin-top:0;">
           <label>대상 월 <input id="expYm" type="month" onchange="updateOverwriteNotice()" /></label>
@@ -573,24 +574,28 @@
           </label>
         </div>
 
-        <div class="drop-zone" id="dropZone" onclick="document.getElementById('captureFileMulti').click()"
-             ondragover="event.preventDefault();this.classList.add('drag');"
-             ondragleave="this.classList.remove('drag');"
-             ondrop="handleDropFiles(event)">
-          <div style="font-weight:700;font-size:14px;">지출 캡처 여러 장 선택 또는 드래그</div>
-          <div class="card-sub" style="margin-top:4px;">항목별 자동 합산 · 스크롤 중복 제외</div>
-          <input id="captureFileMulti" type="file" accept="image/*" multiple style="display:none" onchange="handleExpenseCaptures(event.target.files)" />
+        <label style="margin-bottom:8px;">지출 텍스트 붙여넣기 (한 줄에 항목 금액)
+          <textarea id="expPasteInput" class="paste-box" placeholder="예시:
+보험 983657
+교육 960700
+개인 664177
+취미 600700
+마트 501635"></textarea>
+        </label>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <button class="btn btn-soft-blue" style="flex:1;" onclick="parseExpensePaste()">내용 정리하기</button>
+          <button class="btn btn-soft" onclick="document.getElementById('expPasteInput').value='';parsedRows=[];renderParsedRows();">비우기</button>
         </div>
 
-        <div id="ocrStatus" style="font-size:12px;color:var(--blue);font-weight:700;margin:10px 0;"></div>
+        <div id="ocrStatus" style="font-size:12px;color:var(--blue);font-weight:700;margin:6px 0;"></div>
 
         <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 6px;">
-          <span style="font-size:13px;font-weight:700;">항목별 합산 검토</span>
+          <span style="font-size:13px;font-weight:700;">항목별 검토</span>
           <button class="btn btn-soft btn-sm" onclick="addParsedRow()">+ 항목 추가</button>
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>항목</th><th class="num">합산 금액</th><th></th></tr></thead>
+            <thead><tr><th>항목</th><th class="num">금액</th><th></th></tr></thead>
             <tbody id="parsedRowsBody"></tbody>
           </table>
         </div>
@@ -600,15 +605,15 @@
 
         <label class="check-row">
           <input id="expOverwrite" type="checkbox" checked />
-          <span>같은 월·출처의 이전 중간 반영분 덮어쓰기</span>
+          <span>해당 월·출처의 기존 값을 <b>새 값으로 덮어쓰기</b> (누적 안 함)</span>
         </label>
         <button class="btn btn-blue" style="width:100%;padding:13px;" onclick="applyParsedExpenseBatch()">반영하기</button>
       </div>
 
-      <!-- 자산·부채 캡처 -->
+      <!-- 자산·부채 텍스트 붙여넣기 -->
       <div id="assetUploadSection" style="display:none;">
         <div class="form-grid" style="margin-top:0;">
-          <label>분류
+          <label style="grid-column:1/-1;">기본 분류 (항목명으로 자동 감지 안 될 때 사용)
             <select id="assetCatSelect">
               <option value="auto">자동 감지</option>
               <option value="account">계좌</option>
@@ -617,13 +622,23 @@
               <option value="loan">대출</option>
             </select>
           </label>
-          <label>캡처 선택 (여러 장 가능)
-            <input id="captureFileBroker" type="file" accept="image/*" multiple onchange="handleAssetCaptures(event.target.files)" />
-          </label>
         </div>
-        <div id="ocrBrokerStatus" style="font-size:12px;color:var(--blue);font-weight:700;margin:8px 0;"></div>
+
+        <label style="margin-bottom:8px;">자산·부채 텍스트 붙여넣기 (한 줄에 항목명 금액)
+          <textarea id="assetPasteInput" class="paste-box" placeholder="예시:
+삼성증권 110000000
+토스증권 45000000
+미래에셋증권 (연금) 45000000
+주담대·금융대출 871000000"></textarea>
+        </label>
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <button class="btn btn-soft-blue" style="flex:1;" onclick="parseAssetPaste()">내용 정리하기</button>
+          <button class="btn btn-soft" onclick="document.getElementById('assetPasteInput').value='';assetMatchRows=[];renderAssetMatchRows();">비우기</button>
+        </div>
+
+        <div id="ocrBrokerStatus" style="font-size:12px;color:var(--blue);font-weight:700;margin:6px 0;"></div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 6px;">
-          <span style="font-size:13px;font-weight:700;">인식·매칭 결과</span>
+          <span style="font-size:13px;font-weight:700;">매칭 결과 검토</span>
           <button class="btn btn-soft btn-sm" onclick="addAssetMatchRow()">+ 항목 추가</button>
         </div>
         <div class="table-wrap">
@@ -724,7 +739,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const STORAGE_KEY = "FAMILY_FINANCE_TOSS_SYNC_V12";
+    const STORAGE_KEY = "FAMILY_FINANCE_TOSS_SYNC_V13";
     const SYNC_CFG_KEY = "FAMILY_FINANCE_SYNC_CFG_V12";
     const PALETTE = ["#3182f6","#00b074","#f59e0b","#f04452","#8b5cf6","#06b6d4","#ec4899","#64748b"];
 
@@ -1235,7 +1250,7 @@
             </div>
             ${rows}
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
-              <button class="card-action-btn" style="margin:0;background:var(--blue-soft);color:var(--blue);" onclick="openUploadModal('asset','${c.key}')">${c.label} 캡처 불러오기</button>
+              <button class="card-action-btn" style="margin:0;background:var(--blue-soft);color:var(--blue);" onclick="openUploadModal('asset','${c.key}')">${c.label} 붙여넣기</button>
               <button class="card-action-btn" style="margin:0;" onclick="openManualModal('asset','${c.key}')">+ ${c.label} 추가</button>
             </div>
           </div>
@@ -1373,38 +1388,7 @@
       }).join("");
     }
 
-    // OCR 전처리 & 파싱
-    function preprocessImageForOCR(file) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        const url = URL.createObjectURL(file);
-        img.onload = () => {
-          URL.revokeObjectURL(url);
-          const scale = img.width < 1200 ? 2 : 1.5;
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const d = imgData.data;
-          let sumLum = 0;
-          for (let i = 0; i < d.length; i += 16) sumLum += 0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2];
-          const isDark = (sumLum / (d.length / 16)) < 120;
-          for (let i = 0; i < d.length; i += 4) {
-            let g = 0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2];
-            if (isDark) g = 255 - g;
-            g = Math.max(0, Math.min(255, (g - 128) * 1.55 + 128));
-            d[i] = d[i+1] = d[i+2] = g;
-          }
-          ctx.putImageData(imgData, 0, 0);
-          resolve(canvas);
-        };
-        img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
-        img.src = url;
-      });
-    }
-
+    // 텍스트 붙여넣기 파싱 (Tesseract.js 제거 · 경량/고정확도)
     function detectCategory(text) {
       const t = String(text || "").replace(/\s+/g, "");
       if (!t || /카테고리없음/.test(t)) return null;
@@ -1440,9 +1424,11 @@
       if (tab === "asset" && preset) document.getElementById("assetCatSelect").value = preset;
       document.getElementById("expStage").value = new Date().getDate() >= 25 ? "월말 최종" : "중간 반영";
       document.getElementById("expOverwrite").checked = true;
+      document.getElementById("expPasteInput").value = "";
+      document.getElementById("assetPasteInput").value = "";
       document.getElementById("ocrStatus").textContent = "";
       document.getElementById("ocrBrokerStatus").textContent = "";
-      parsedRows = []; assetMatchRows = []; uploadedFileCount = 0;
+      parsedRows = []; assetMatchRows = [];
       renderParsedRows(); renderAssetMatchRows(); updateOverwriteNotice();
       document.getElementById("uploadModal").classList.add("open");
     }
@@ -1456,74 +1442,31 @@
       const ym = document.getElementById("expYm").value || db.currentYm;
       const src = document.getElementById("expSource").value;
       const ex = db.captureBatches[`${ym}__${src}`];
-      document.getElementById("prevBatchInfo").textContent = ex ? `${ex.stage} · ${fmt(ex.total)} (덮어쓰기)` : "신규 반영";
+      document.getElementById("prevBatchInfo").textContent = ex ? `${ex.stage} · ${fmt(ex.total)} → 새 값으로 교체` : "신규 반영";
     }
-    function handleDropFiles(e) {
-      e.preventDefault(); document.getElementById("dropZone").classList.remove("drag");
-      if (e.dataTransfer.files?.length) handleExpenseCaptures(e.dataTransfer.files);
-    }
-    function parseMoneyFromLine(line) {
-      if (/^[+\-]\s*\d/.test(line.trim()) || /^\d{1,3}%/.test(line.trim())) return null;
-      const mWon = line.match(/(?<![+\-])(\d{1,3}(?:,\d{3})+|\d+)\s*원/);
-      if (mWon) return Number(mWon[1].replace(/,/g, ""));
-      const mComma = line.match(/(?<![+\-])(\d{1,3}(?:,\d{3})+)(?:\s*[>›»]?\s*)$/);
-      if (mComma) return Number(mComma[1].replace(/,/g, ""));
-      const all = [...line.matchAll(/(?<![+\-])(\d{1,3}(?:,\d{3})+|\d{4,})/g)];
-      return all.length ? Number(all[all.length-1][1].replace(/,/g, "")) : null;
-    }
-    function extractExpenses(text) {
-      const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-      const found = [];
-      const skip = /소비\s*분석|카테고리별\s*지출|총\s*지출|합계|LTE|5G|카테고리\s*없음/;
-      let month = null;
-      for (let i = 0; i < Math.min(lines.length, 6); i++) {
-        const mm = lines[i].match(/(?:^|[^\d])(1[0-2]|[1-9])\s*월/);
-        if (mm) { month = Number(mm[1]); break; }
-      }
-      for (let i = 0; i < lines.length; i++) {
-        const cleaned = lines[i].replace(/^[●•○oO0eC\-\*\.\s]{1,3}(?=[가-힣])/, "").trim();
-        if (!cleaned || skip.test(cleaned)) continue;
-        const cat = detectCategory(cleaned);
-        if (!cat) continue;
-        let val = parseMoneyFromLine(cleaned);
-        if (val === null && i + 1 < lines.length && !skip.test(lines[i+1]) && !detectCategory(lines[i+1])) val = parseMoneyFromLine(lines[i+1]);
-        if (val !== null && val > 0 && val < 500000000) found.push({ category: cat, amount: val });
-      }
-      return { items: found, month };
-    }
-    async function handleExpenseCaptures(fileList) {
-      const files = Array.from(fileList || []);
-      if (!files.length) return;
-      uploadedFileCount = files.length;
-      const agg = {}, seen = new Set();
-      let src = null, month = null;
-      for (let i = 0; i < files.length; i++) {
-        document.getElementById("ocrStatus").textContent = `인식 중 (${i+1}/${files.length})...`;
-        try {
-          const canvas = await preprocessImageForOCR(files[i]);
-          const { data } = await Tesseract.recognize(canvas, "kor+eng");
-          const text = data.text || "";
-          if (!src) {
-            if (/카테고리별\s*지출|기타\s*지출|피트니스|네이버/.test(text)) src = "네이버페이";
-            else if (/소비\s*분석|편의점.*마트|교통.*자동차|토스/.test(text)) src = "토스";
-          }
-          const p = extractExpenses(text);
-          if (!month && p.month) month = p.month;
-          p.items.forEach(it => {
-            const sig = `${it.category}__${it.amount}`;
-            if (seen.has(sig)) return;
-            seen.add(sig);
-            agg[it.category] = (agg[it.category] || 0) + it.amount;
-          });
-        } catch {}
-      }
-      if (src) document.getElementById("expSource").value = src;
-      if (month) document.getElementById("expYm").value = `${(document.getElementById("expYm").value||db.currentYm).slice(0,4)}-${String(month).padStart(2,"0")}`;
-      updateOverwriteNotice();
-      parsedRows = Object.entries(agg).map(([category, amount]) => ({ category, amount })).sort((a,b) => b.amount - a.amount);
-      document.getElementById("ocrStatus").textContent = parsedRows.length ? `${files.length}장 · ${parsedRows.length}개 항목 합산 완료` : "자동 인식 항목 없음 — 아래에서 직접 추가하세요.";
+
+    function parseExpensePaste() {
+      const raw = document.getElementById("expPasteInput").value || "";
+      const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const agg = {};
+      let skipped = 0;
+
+      lines.forEach(line => {
+        if (/^[+\-]\s*\d/.test(line) || /^합계|^총\s*지출/.test(line)) return;
+        const cat = detectCategory(line);
+        const m = line.match(/(\d{1,3}(?:,\d{3})+|\d+)\s*원?\s*$/);
+        if (!cat || !m) { skipped++; return; }
+        const amt = Number(m[1].replace(/,/g, ""));
+        if (amt > 0) agg[cat] = (agg[cat] || 0) + amt;
+      });
+
+      parsedRows = Object.entries(agg).map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount);
+      document.getElementById("ocrStatus").textContent = parsedRows.length
+        ? `${parsedRows.length}개 항목 정리 완료${skipped ? ` (인식 제외 ${skipped}줄)` : ""} — 확인 후 반영하세요.`
+        : "인식된 항목이 없습니다. '식비 150000' 형식으로 입력해 주세요.";
       renderParsedRows();
     }
+
     function renderParsedRows() {
       const names = db.budget.map(b => b.name);
       document.getElementById("parsedRowsBody").innerHTML = parsedRows.length ? parsedRows.map((r, i) => `
@@ -1532,87 +1475,85 @@
           <td class="num"><input class="inline-input" type="number" value="${r.amount}" oninput="parsedRows[${i}].amount=Number(this.value||0);updateParsedSum();" /></td>
           <td><button class="btn btn-soft btn-sm" onclick="parsedRows.splice(${i},1);renderParsedRows();">×</button></td>
         </tr>
-      `).join("") : `<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:14px;">캡처를 올리면 여기에 표시됩니다.</td></tr>`;
+      `).join("") : `<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:14px;">텍스트를 붙여넣고 [내용 정리하기]를 눌러주세요.</td></tr>`;
       updateParsedSum();
     }
     function updateParsedSum() {
-      document.getElementById("parsedSumText").textContent = fmt(parsedRows.reduce((a,b) => a + Number(b.amount||0), 0));
+      document.getElementById("parsedSumText").textContent = fmt(parsedRows.reduce((a, b) => a + Number(b.amount || 0), 0));
     }
     function addParsedRow() { parsedRows.push({ category: "식비", amount: 0 }); renderParsedRows(); }
+
     function applyParsedExpenseBatch() {
+      // 검토 표가 비어 있으면 텍스트 입력칸을 먼저 자동 파싱
+      if (!parsedRows.length && document.getElementById("expPasteInput").value.trim()) {
+        parseExpensePaste();
+      }
       const ym = document.getElementById("expYm").value || db.currentYm;
       const source = document.getElementById("expSource").value;
       const stage = document.getElementById("expStage").value;
       const overwrite = document.getElementById("expOverwrite").checked;
+
       const merged = {};
       parsedRows.forEach(r => { if (Number(r.amount) > 0) merged[r.category] = (merged[r.category] || 0) + Number(r.amount); });
-      const total = Object.values(merged).reduce((a,b) => a+b, 0);
-      if (total <= 0) return toast("금액을 입력하세요.");
+      const total = Object.values(merged).reduce((a, b) => a + b, 0);
+      if (total <= 0) return toast("반영할 금액을 입력하세요.");
+
       const key = `${ym}__${source}`;
       ensureMonthPL(ym);
+
       if (!overwrite && db.captureBatches[key]) {
         const prev = db.captureBatches[key];
         const comb = { ...(prev.cats || {}) };
-        Object.entries(merged).forEach(([k,v]) => comb[k] = (comb[k]||0) + v);
-        db.captureBatches[key] = { ym, source, stage, fileCount: (prev.fileCount||0)+(uploadedFileCount||1), updatedAt: nowStamp(), cats: comb, total: Object.values(comb).reduce((a,b)=>a+b,0) };
+        Object.entries(merged).forEach(([k, v]) => comb[k] = (comb[k] || 0) + v);
+        db.captureBatches[key] = { ym, source, stage, fileCount: (prev.fileCount || 0) + 1, updatedAt: nowStamp(), cats: comb, total: Object.values(comb).reduce((a, b) => a + b, 0) };
       } else {
-        db.captureBatches[key] = { ym, source, stage, fileCount: uploadedFileCount || 1, updatedAt: nowStamp(), cats: merged, total };
+        db.captureBatches[key] = { ym, source, stage, fileCount: 1, updatedAt: nowStamp(), cats: merged, total };
       }
       db.currentYm = ym;
-      saveDb(); renderAll(); closeModal("uploadModal"); toast(`${source} ${stage} 완료`);
+      saveDb(); renderAll(); closeModal("uploadModal");
+      toast(`${ym} ${source} ${overwrite ? '교체' : '추가'} 반영 완료`);
     }
 
-    // 자산 캡처 매칭
+    // 자산·부채 텍스트 붙여넣기
     function parseBigMoney(str) {
       const s = String(str || "").replace(/\s+/g, "");
       const mEok = s.match(/(\d+(?:\.\d+)?)\s*억(?:([\d,]+)\s*(?:만)?원?)?/);
       if (mEok) {
         let t = parseFloat(mEok[1]) * 1e8;
-        if (mEok[2]) { const r = Number(mEok[2].replace(/,/g,"")); t += s.includes("만") && r < 10000 ? r*1e4 : r; }
+        if (mEok[2]) { const r = Number(mEok[2].replace(/,/g, "")); t += s.includes("만") && r < 10000 ? r * 1e4 : r; }
         return Math.round(t);
       }
       const mMan = s.match(/(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*만\s*원?/);
-      if (mMan) return Math.round(parseFloat(mMan[1].replace(/,/g,"")) * 1e4);
-      const mWon = s.match(/(\d{1,3}(?:,\d{3})+|\d+)\s*원/);
-      return mWon ? Number(mWon[1].replace(/,/g,"")) : null;
+      if (mMan) return Math.round(parseFloat(mMan[1].replace(/,/g, "")) * 1e4);
+      const mWon = s.match(/(\d{1,3}(?:,\d{3})+|\d+)\s*원?\s*$/);
+      return mWon ? Number(mWon[1].replace(/,/g, "")) : null;
     }
     function guessBsCat(text, fb) {
       if (fb && fb !== "auto") return fb;
       if (/주담대|대출|신용|차입/.test(text)) return "loan";
-      if (/아파트|부동산|매매|전세|시세/.test(text)) return "realestate";
+      if (/아파트|부동산|매매|전세|시세|보증금/.test(text)) return "realestate";
       if (/증권|주식|펀드|투자|연금|IRP|ISA/.test(text)) return "invest";
       return "account";
     }
-    async function handleAssetCaptures(fileList) {
-      const files = Array.from(fileList || []);
-      if (!files.length) return;
+    function parseAssetPaste() {
+      const raw = document.getElementById("assetPasteInput").value || "";
       const forced = document.getElementById("assetCatSelect").value;
-      const items = [];
-      const skip = /총\s*자산|전체보기|불러오기|송금|확인하기|LTE|5G|세금|보험|휴대폰|BMW|자동차/;
-      for (let i = 0; i < files.length; i++) {
-        document.getElementById("ocrBrokerStatus").textContent = `인식 중 (${i+1}/${files.length})...`;
-        try {
-          const canvas = await preprocessImageForOCR(files[i]);
-          const { data } = await Tesseract.recognize(canvas, "kor+eng");
-          const lines = (data.text || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-          for (let j = 0; j < lines.length; j++) {
-            const line = lines[j];
-            if (skip.test(line) || /^월\s*\d/.test(line)) continue;
-            const val = parseBigMoney(line);
-            if (!val || val > 1e11) continue;
-            const next = (j+1 < lines.length && !parseBigMoney(lines[j+1])) ? lines[j+1] : "";
-            const name = (next || line.replace(/[\d,\.\s억만원%·]+/g," ").trim() || "인식 항목").slice(0, 24);
-            if (/총\s*자산|포인트|카드|마일리지|AIR/i.test(name)) continue;
-            const cat = forced !== "auto" ? forced : guessBsCat(line + " " + next, "auto");
-            items.push({ cat, name, amount: val });
-          }
-        } catch {}
-      }
-      assetMatchRows = items.map(it => {
-        const m = db.bsItems.find(b => b.cat === it.cat && (it.name.includes(b.name.slice(0,2)) || b.name.includes(it.name.slice(0,2))));
-        return { cat: it.cat, name: m ? m.name : it.name, amount: it.amount, targetId: m ? m.id : "" };
+      const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const parsed = [];
+
+      lines.forEach(line => {
+        const amt = parseBigMoney(line);
+        if (amt === null || amt < 0) return;
+        const namePart = line.replace(/(\d+(?:\.\d+)?\s*억)?\s*[\d,\.]+\s*(?:만\s*)?원?\s*$/, "").trim();
+        const cat = forced !== "auto" ? forced : guessBsCat(namePart, "auto");
+        const m = db.bsItems.find(b => b.cat === cat && namePart && (b.name === namePart || b.name.includes(namePart) || namePart.includes(b.name)));
+        parsed.push({ cat, name: m ? m.name : (namePart || "항목"), amount: amt, targetId: m ? m.id : "" });
       });
-      document.getElementById("ocrBrokerStatus").textContent = assetMatchRows.length ? `${assetMatchRows.length}개 항목 인식 완료` : "자동 인식 항목 없음 — 아래에서 추가하세요.";
+
+      assetMatchRows = parsed;
+      document.getElementById("ocrBrokerStatus").textContent = parsed.length
+        ? `${parsed.length}개 항목 매칭 완료 — 확인 후 반영하세요.`
+        : "인식된 항목이 없습니다. '삼성증권 110000000' 형식으로 입력해 주세요.";
       renderAssetMatchRows();
     }
     function renderAssetMatchRows() {
@@ -1623,7 +1564,7 @@
           <td class="num"><input class="inline-input" type="number" value="${r.amount}" onchange="assetMatchRows[${i}].amount=Number(this.value||0)" /></td>
           <td><button class="btn btn-soft btn-sm" onclick="assetMatchRows.splice(${i},1);renderAssetMatchRows();">×</button></td>
         </tr>
-      `).join("") : `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:14px;">캡처를 올리면 자동으로 매칭됩니다.</td></tr>`;
+      `).join("") : `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:14px;">텍스트를 붙여넣고 [내용 정리하기]를 눌러주세요.</td></tr>`;
     }
     function addAssetMatchRow() {
       const cat = document.getElementById("assetCatSelect").value;
@@ -1631,6 +1572,9 @@
       renderAssetMatchRows();
     }
     function applyAssetMatches() {
+      if (!assetMatchRows.length && document.getElementById("assetPasteInput").value.trim()) {
+        parseAssetPaste();
+      }
       let n = 0;
       assetMatchRows.forEach(r => {
         const name = (r.name || "").trim(), amt = Number(r.amount || 0);
